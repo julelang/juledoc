@@ -4,6 +4,7 @@
 
 // Derived from julefmt. Stay up to date.
 
+use "juledoc/julemod"
 use "std/bytes"
 use "std/jule"
 use "std/jule/ast"
@@ -1061,7 +1062,7 @@ impl formatter {
 		mut max := 0
 		for k, line in lines {
 			row := rows[k]
-			isPub := isPub(fields[start+k].f.Name) // Ignore private fields.
+			isPub := julemod::IsPub(fields[start+k].f.Name) // Ignore private fields.
 			wr = wr && isPub
 			self.writeCommentsExcept(row, isPub)
 			if isPub {
@@ -1234,7 +1235,7 @@ impl formatter {
 		mut hidden := false
 		mut rowBreak := indexRowBrake(rows)
 		for j, line in lines {
-			isPub := isPub(vars[start+j].Name) // Ignore unexported ones.
+			isPub := julemod::IsPub(vars[start+j].Name) // Ignore unexported ones.
 			hidden = hidden || !isPub
 			row := rows[j]
 			if j == rowBreak {

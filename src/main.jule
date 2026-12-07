@@ -5,12 +5,14 @@
 use "juledoc/builder"
 use "juledoc/doc"
 use "juledoc/gen/markdown"
+use "juledoc/julemod"
 use "std/flag"
 use "std/jule"
 use "std/jule/ast"
 use "std/jule/build"
 use "std/jule/directive"
 use "std/jule/dist"
+use "std/jule/mod"
 use "std/jule/parser"
 use "std/jule/token"
 use "std/os"
@@ -136,7 +138,7 @@ fn getAST(path: string, mut data: []byte): (&ast::AST, &builder::CommentMap) {
 	return finfo.AST, cm
 }
 
-fn docdoc(mut doc: []&doc::Doc): []byte {
+fn docdoc(title: string, mut doc: []&doc::Doc): []byte {
 	if len(doc) == 0 {
 		return nil
 	}
@@ -144,7 +146,7 @@ fn docdoc(mut doc: []&doc::Doc): []byte {
 	if *_Vue {
 		flags |= doc::VUE
 	}
-	return markdown::Gen(doc, flags)
+	return markdown::Gen(title, doc, flags)
 }
 
 fn saveFile(path: string, ctx: []byte) {
@@ -173,7 +175,7 @@ fn docFile(path: string) {
 	}
 	mut ast, mut cm := getAST(path, ctx)
 	mut doc := builder::New().Build(ast, cm)
-	bytes := docdoc(doc)
+	bytes := docdoc("", doc)
 	if bytes == nil {
 		writeError("error: no symbol to document: " + path)
 	}
@@ -185,8 +187,30 @@ fn docPackage(path: string) {
 		writeError("error: connot read package directory: " + path)
 		return
 	}
+
+	// Try to find module for the title.
+	// Otherwise, use the directory name as title.
+	let mut title: string
+	modfile := julemod::FindModuleFileDeep(path)
+	if len(modfile) > 0 {
+		const AllowStd = true
+		mod, errors := mod::ParseFile(modfile, mod::ParseOptions{
+			AllowStd: true,
+		})
+		if len(errors) == 0 {
+			if strings::HasPrefix(path, modfile) {
+				title = filepath::Join(mod.Name, path[len(modfile):])
+			}
+		}
+	}
+	// Title is empty, use directory name.
+	if title == "" {
+		title = filepath::Base(path)
+	}
+
 	// Sort directories by name to handle them in
 	// the same order on every possible system.
+	// This is needed for deterministic results.
 	slices::SortFunc(dirents, fn|a, b| strings::Compare(a.Name, b.Name))
 	// Use general builder to handle all package files with common meta.
 	// Build partially ASTs and then dispatch all common meta for the whole package.
@@ -213,7 +237,7 @@ fn docPackage(path: string) {
 		}
 	}
 	builder.DispatchMeta(alldoc)
-	bytes := docdoc(alldoc)
+	bytes := docdoc(title, alldoc)
 	if bytes == nil {
 		writeError("error: no symbol to document: " + path)
 		return

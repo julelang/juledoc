@@ -1,0 +1,37 @@
+// Copyright 2023 The Jule Project Contributors. All rights reserved.
+// Use of this source code is governed by a BSD 3-Clause
+// license that can be found in the LICENSE file.
+
+use "std/jule"
+use "std/os"
+use "std/os/filepath"
+
+// Searches module file in path.
+// Reports whether module file is exist in given directory.
+fn FindModuleFile(dirents: []os::DirEntry): bool {
+	for _, d in dirents {
+		if d.Stat.Mode().IsRegular() && d.Name == jule::ModuleFile {
+			return true
+		}
+	}
+	return false
+}
+
+// Searches module file in path, and their parent paths.
+// Returns empty string if any module file is not exist.
+// Returns directory path of module file if exist.
+fn FindModuleFileDeep(mut path: string): string {
+	for {
+		mut dirents := os::ReadDir(path) catch { break }
+		exist := FindModuleFile(dirents)
+		if exist {
+			return path
+		}
+		n := len(path)
+		path = filepath::Dir(path)
+		if len(path) == n { // Same path, no difference.
+			break
+		}
+	}
+	return ""
+}

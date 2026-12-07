@@ -403,9 +403,18 @@ impl gen {
 }
 
 // Generates Markdown documentation from documentation data.
-fn Gen(mut doc: []&doc::Doc, flags: int): []byte {
+fn Gen(title: string, mut doc: []&doc::Doc, flags: int): []byte {
 	mut gen := new(gen)
 	gen.flags = flags
-	gen.jmpc = {}
-	return bytes::TrimSpace(gen.gen(doc))
+	gen.jmpc = make(map[string]int)
+	mut out := bytes::TrimSpace(gen.gen(doc))
+	gen.out.Clear()
+	if title != "" {
+		gen.out.WriteString("# ")!
+		gen.out.WriteString(title)!
+		gen.out.WriteString("\n\n")!
+		gen.out.Write(out)!
+		out = unsafe { gen.out.Buf() }
+	}
+	return out
 }

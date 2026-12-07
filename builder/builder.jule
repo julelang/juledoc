@@ -3,6 +3,7 @@
 // license that can be found in the LICENSE file.
 
 use "juledoc/doc"
+use "juledoc/julemod"
 use "std/bytes"
 use "std/jule/ast"
 use "std/strings"
@@ -100,7 +101,7 @@ impl Builder {
 		}
 		self.fmt.groupDecls[&ast::Var, ast::Node](ast.Nodes, i, fn(mut d: &ast::Var) {
 			unsafe {
-				if d.Flags&ast::F_EXTERN == 0 && isPub(d.Name) {
+				if d.Flags&ast::F_EXTERN == 0 && julemod::IsPub(d.Name) {
 					node = ast.Nodes[*i]
 					self.fmt.buf.Write(self.fmt.indent)!
 					self.fmt.varDecl(d, true, [])
@@ -115,7 +116,7 @@ impl Builder {
 		// Force to be public if grouped with an exported variable.
 		if len(data.Group) > 0 {
 			for _, v in data.Group {
-				if isPub(v.Name) {
+				if julemod::IsPub(v.Name) {
 					forcePub = true
 					break
 				}
@@ -229,7 +230,7 @@ impl Builder {
 			return
 		}
 		// Destination is not public. Skip.
-		if !isPub(dest.Name) {
+		if !julemod::IsPub(dest.Name) {
 			return
 		}
 		mut meta := self.getStructMeta(dest.Name)
@@ -238,13 +239,13 @@ impl Builder {
 		// not public, no need for documentation.
 		if ast.IsTraitImpl() {
 			name, isName := ast.Base.Data.(&ast::NameExpr)
-			if isName && !isPub(name.Name) {
+			if isName && !julemod::IsPub(name.Name) {
 				return
 			}
 			meta.Traits = append(meta.Traits, self.formatType(ast.Base))
 		}
 		for (_, mut m) in ast.Methods {
-			if isPub(m.Name) {
+			if julemod::IsPub(m.Name) {
 				mut node := ast::Node{
 					Token: m.Token,
 					Data:  m,
@@ -295,7 +296,7 @@ impl Builder {
 				continue
 			}
 			// Do not add unexported defines.
-			if !forcePub && !isPub(nodeDoc.Name) {
+			if !forcePub && !julemod::IsPub(nodeDoc.Name) {
 				continue
 			}
 			doc = append(doc, nodeDoc)
@@ -316,18 +317,4 @@ fn New(): &Builder {
 	return &Builder{
 		fmt: formatter.new(),
 	}
-}
-
-// Reports whether identifier is public.
-// Derived from julec. Stay up to date.
-fn isPub(ident: string): bool {
-	if len(ident) == 0 {
-		return false
-	}
-	if ident[0] < utf8::RuneSelf { // ASCII, fast way.
-		b := ident[0]
-		return 'A' <= b && b <= 'Z'
-	}
-	r, _ := utf8::DecodeRuneString(ident)
-	return unicode::IsUpper(r)
 }
