@@ -12,7 +12,8 @@ struct comment {
 
 // Map for comments.
 struct CommentMap {
-	buf: []&comment
+	buf: []&comment // Common comments.
+	doc: []&comment // Package documentation comments.
 }
 
 impl CommentMap {
@@ -69,11 +70,17 @@ fn BuildCommentMap(mut &tokens: *[]&token::Token): &CommentMap {
 		}
 		// Ignore range comments.
 		if token.Kind[1] != '*' {
-			cm.buf = append(cm.buf, &comment{
+			mut c := &comment{
 				row: token.Row,
 				col: token.Column,
 				txt: token.Kind,
-			})
+			}
+			// Catch package documentation comments.
+			if len(token.Kind) > 2 && token.Kind[2] == '/' {
+				cm.doc = append(cm.doc, c)
+			} else {
+				cm.buf = append(cm.buf, c)
+			}
 		}
 		_ = copy((*tokens)[i:], (*tokens)[i+1:])
 		*tokens = (*tokens)[:len(*tokens)-1]

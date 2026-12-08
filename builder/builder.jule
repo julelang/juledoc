@@ -6,6 +6,7 @@ use "juledoc/doc"
 use "juledoc/julemod"
 use "std/bytes"
 use "std/jule/ast"
+use "std/slices"
 use "std/strings"
 use "std/unicode"
 use "std/unicode/utf8"
@@ -44,7 +45,7 @@ impl Builder {
 
 	// Builds context from doc comments.
 	fn buildCtx(*self, doc: string): []doc::Context {
-		ctxb := ctxBuilder{}
+		let ctxb: ctxBuilder
 		return ctxb.build(doc)
 	}
 
@@ -52,7 +53,7 @@ impl Builder {
 	// Also returns code with no documentation comments.
 	fn readDocComments(*self, mut code: string): (string, []doc::Context) {
 		// Read doc comments.
-		mut doc := strings::Builder{}
+		let mut doc: strings::Builder
 		for len(code) > 0 {
 			mut i := strings::IndexByte(code, '\n')
 			if i == -1 {
@@ -302,6 +303,33 @@ impl Builder {
 			doc = append(doc, nodeDoc)
 		}
 		return doc
+	}
+
+	fn AppendPackageDoc(*self, mut cm: &CommentMap, mut docs: []&doc::Doc): []&doc::Doc {
+		if len(cm.doc) == 0 {
+			return docs
+		}
+		let mut buf: strings::Builder
+		mut last := cm.doc[0].row
+		for _, d in cm.doc {
+			// Add separator lines for separated documentation.
+			if d.row-last > 1 {
+				buf.WriteString("//\n//\n")!
+			}
+			buf.WriteString(d.txt[1:])! // Remove 3rd comment slash for ctxbuilder.
+			buf.WriteByte('\n')!
+			last = d.row
+		}
+		mut doc := new(doc::Doc)
+		doc.Owner = doc::Package
+		doc.Ctx = self.buildCtx(strings::TrimSpace(buf.String()))
+		// Insert separator for previous documentation.
+		if len(docs) > 0 {
+			doc.Ctx = slices::Insert(doc.Ctx, 0, doc::Context{
+				Node: doc::Separator(true),
+			})
+		}
+		return append(docs, doc)
 	}
 
 	// Builds and returns documentation with dispatched meta.

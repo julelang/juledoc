@@ -138,7 +138,7 @@ fn getAST(path: string, mut data: []byte): (&ast::AST, &builder::CommentMap) {
 	return finfo.AST, cm
 }
 
-fn docdoc(title: string, mut doc: []&doc::Doc): []byte {
+fn docdoc(title: string, mut doc: []&doc::Doc, mut packageDocs: []&doc::Doc): []byte {
 	if len(doc) == 0 {
 		return nil
 	}
@@ -146,7 +146,7 @@ fn docdoc(title: string, mut doc: []&doc::Doc): []byte {
 	if *_Vue {
 		flags |= doc::VUE
 	}
-	return markdown::Gen(title, doc, flags)
+	return markdown::Gen(title, doc, packageDocs, flags)
 }
 
 fn saveFile(path: string, ctx: []byte) {
@@ -175,7 +175,7 @@ fn docFile(path: string) {
 	}
 	mut ast, mut cm := getAST(path, ctx)
 	mut doc := builder::New().Build(ast, cm)
-	bytes := docdoc("", doc)
+	bytes := docdoc("", doc, nil)
 	if bytes == nil {
 		writeError("error: no symbol to document: " + path)
 	}
@@ -218,6 +218,7 @@ fn docPackage(path: string) {
 	// we have to caught all of them.
 	builder := builder::New()
 	mut alldoc := ([]&doc::Doc)(nil)
+	mut packageDocs := make([]&doc::Doc, 0)
 	for _, dirent in dirents {
 		// Skip directories, non-jule files, and files with annotation.
 		if dirent.Stat.IsDir() ||
@@ -235,9 +236,10 @@ fn docPackage(path: string) {
 		if doc != nil {
 			alldoc = append(alldoc, doc...)
 		}
+		packageDocs = builder.AppendPackageDoc(cm, packageDocs)
 	}
 	builder.DispatchMeta(alldoc)
-	bytes := docdoc(title, alldoc)
+	bytes := docdoc(title, alldoc, packageDocs)
 	if bytes == nil {
 		writeError("error: no symbol to document: " + path)
 		return

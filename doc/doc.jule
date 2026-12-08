@@ -13,6 +13,7 @@ const Enum = 1 << 4
 const TypeEnum = 1 << 5
 const TypeAlias = 1 << 6
 const StrictTypeAlias = 1 << 7
+const Package = 1 << 8
 
 // Entire documentation of an entry.
 struct Doc {

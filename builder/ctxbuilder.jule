@@ -14,7 +14,7 @@ struct ctxBuilder {
 
 impl ctxBuilder {
 	fn text(*self): doc::Text {
-		mut txt := strings::Builder{}
+		let mut txt: strings::Builder
 
 		// Handle the first line with not whitespace trim.
 		// It will be trimmed if needed.
@@ -60,7 +60,7 @@ impl ctxBuilder {
 	}
 
 	fn list(*self, mut line: string, mark: string): doc::ListItem {
-		mut txt := strings::Builder{}
+		let mut txt: strings::Builder
 		listctx := line[len(mark):]                   // Line with no list mark.
 		txt.WriteString(strings::TrimSpace(listctx))! // Add text with no list mark.
 		self.i++                                      // Skip current line.
@@ -83,7 +83,7 @@ impl ctxBuilder {
 	}
 
 	fn next(*self): doc::Context {
-		mut ctx := doc::Context{}
+		let mut ctx: doc::Context
 		mut line := self.lines[self.i]
 		line, ctx.Indent, _ = handleDocLine(line, true)
 		if len(line) == 0 {
