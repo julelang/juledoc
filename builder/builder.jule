@@ -306,7 +306,7 @@ impl Builder {
 	}
 
 	fn AppendPackageDoc(*self, mut cm: &CommentMap, mut docs: []&doc::Doc): []&doc::Doc {
-		if len(cm.doc) == 0 {
+		if cm == nil || len(cm.doc) == 0 {
 			return docs
 		}
 		let mut buf: strings::Builder
